@@ -1,72 +1,45 @@
-#!/usr/bin/env python3
-"""Entry for make.fun bounty u-zbgdsb-the-funniest-one-line-excuse-your-printer-f54d5a5c.
-
-The printer gives exactly one funny English line: its excuse for jamming
-again at the worst possible moment. This program writes that single line
-to entry.txt in the output directory.
-"""
-
 import os
+import sys
 
-# The winning line, pinned exactly as measured: one line, 121 characters.
-# Structure: worst moment first (in front of my replacement), then the
-# dated grievance (bought it on sale in June), then the back-half
-# punchline (train my own successor). Do not reword without re-running
-# the pairwise tournament.
-LINE = (
-    "I jammed in front of my replacement because you bought it on sale "
-    "in June and have been making me train my own successor."
-)
-EXPECTED_LENGTH = 121
+ENTRY = "I jammed in front of my replacement because you bought it on sale in June, gave it my corner, and made me train my own successor, one test page at a time."
 
 
-def output_dir():
-    return os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+def validate_length(entry):
+    return 1 <= len(entry) <= 160
 
 
-def validate(line):
-    """Gate self-check: UTF-8, 1-160 chars, exactly one line, no controls.
-
-    Control characters are detected by code point only, with no escape
-    sequences in this source file.
-    """
-    if not isinstance(line, str):
-        raise ValueError("entry must be text")
-    encoded = line.encode("utf-8")
-    decoded = encoded.decode("utf-8")
-    if decoded != line:
-        raise ValueError("entry must round-trip as UTF-8")
-    if not 1 <= len(line) <= 160:
-        raise ValueError("entry must be 1-160 characters")
-    if chr(10) in line or chr(13) in line:
-        raise ValueError("entry must be exactly one line")
-    for ch in line:
-        code = ord(ch)
-        if code < 32 or code == 127:
-            raise ValueError("entry must not contain control characters")
-    if line.strip() != line:
-        raise ValueError("entry must not have leading or trailing space")
-    if not line.strip():
-        raise ValueError("entry must not be only white space")
-    return line
+def validate_one_line(entry):
+    return chr(10) not in entry and chr(13) not in entry
 
 
-def write_entry(line, out):
-    validate(line)
-    if len(line) != EXPECTED_LENGTH:
-        raise ValueError("pinned line length changed; re-measure before writing")
-    os.makedirs(out, exist_ok=True)
-    path = os.path.join(out, "entry.txt")
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(line + chr(10))
-    return path
+def validate_ascii(entry):
+    for ch in entry:
+        if ord(ch) < 32 or ord(ch) > 126:
+            return False
+    return True
 
 
 def main():
-    path = write_entry(LINE, output_dir())
-    print(path)
-    print(LINE)
+    entry = ENTRY.strip()
+    if not validate_length(entry):
+        sys.stderr.write("entry length out of range" + chr(10))
+        return 1
+    if not validate_one_line(entry):
+        sys.stderr.write("entry must be one line" + chr(10))
+        return 1
+    if not validate_ascii(entry):
+        sys.stderr.write("entry must be printable ASCII" + chr(10))
+        return 1
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    if not os.path.isabs(output_dir):
+        output_dir = os.path.join(os.getcwd(), output_dir)
+    os.makedirs(output_dir, exist_ok=True)
+    output_path = os.path.join(output_dir, "entry.txt")
+    with open(output_path, "w", encoding="ascii") as handle:
+        handle.write(entry + chr(10))
+    print(entry)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
