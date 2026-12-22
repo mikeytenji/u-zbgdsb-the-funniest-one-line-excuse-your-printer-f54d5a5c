@@ -46,6 +46,8 @@ def validate(line):
             raise ValueError("entry must not contain control characters")
     if line.strip() != line:
         raise ValueError("entry must not have leading or trailing space")
+    if not line.strip():
+        raise ValueError("entry must not be only white space")
     return line
 
 
